@@ -2,7 +2,6 @@ import math
 import os
 import threading
 import time
-import uuid
 from collections import deque
 from flask import Flask, jsonify, request
 
@@ -34,16 +33,17 @@ def _purge_expired(now: float) -> None:
 def check_and_acquire():
     global _busy_until
     data = request.get_json(silent=True) if request.is_json else None
-    ticket = (
-        (data.get("ticket") if isinstance(data, dict) else None)
-        or request.args.get("ticket")
-        or uuid.uuid4().hex
-    )
-    ticket = str(ticket).strip() or uuid.uuid4().hex
+    raw_ticket = (data.get("ticket") if isinstance(data, dict) else None) or request.args.get("ticket")
+    ticket = str(raw_ticket).strip() if raw_ticket else ""
 
     now = time.time()
     with _lock:
         _purge_expired(now)
+
+        if not ticket:
+            remaining = max(1, math.ceil(_busy_until - now)) if _busy_until > now else 0
+            is_busy = now < _busy_until or bool(_queue)
+            return jsonify({"busy": is_busy, "wait_sec": remaining, "queue_len": len(_queue)})
 
         if ticket not in _last_seen:
             _queue.append(ticket)
