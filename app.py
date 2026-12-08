@@ -1,5 +1,6 @@
 import math
 import os
+import random
 import threading
 import time
 from collections import deque
@@ -7,7 +8,8 @@ from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-COOLDOWN_SEC = int(os.environ.get("COOLDOWN_SEC", "200"))
+COOLDOWN_MIN_SEC = int(os.environ.get("COOLDOWN_MIN_SEC", "200"))
+COOLDOWN_MAX_SEC = int(os.environ.get("COOLDOWN_MAX_SEC", "300"))
 TICKET_TTL_SEC = int(os.environ.get("TICKET_TTL_SEC", "40"))
 
 _lock = threading.Lock()
@@ -53,8 +55,9 @@ def check_and_acquire():
         if now >= _busy_until and head == ticket:
             _queue.popleft()
             _last_seen.pop(ticket, None)
-            _busy_until = now + COOLDOWN_SEC
-            print(f"[CENTRAL] İzin verildi -> ticket={ticket[:8]} | cooldown={COOLDOWN_SEC}s | bekleyen={len(_queue)}")
+            cooldown = random.randint(COOLDOWN_MIN_SEC, COOLDOWN_MAX_SEC)
+            _busy_until = now + cooldown
+            print(f"[CENTRAL] İzin verildi -> ticket={ticket[:8]} | cooldown={cooldown}s | bekleyen={len(_queue)}")
             return jsonify({"busy": False})
 
         remaining = max(1, math.ceil(_busy_until - now)) if _busy_until > now else 1
