@@ -7,7 +7,7 @@ from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-COOLDOWN_SEC = int(os.environ.get("COOLDOWN_SEC", "120"))
+COOLDOWN_SEC = int(os.environ.get("COOLDOWN_SEC", "200"))
 TICKET_TTL_SEC = int(os.environ.get("TICKET_TTL_SEC", "40"))
 
 _lock = threading.Lock()
